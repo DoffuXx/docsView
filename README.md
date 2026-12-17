@@ -85,3 +85,23 @@ are absolute paths to document folders:
 
 If a folder has no entry, its directory name becomes the site name and Markdown pages are listed
 under `Other`.
+
+## Page lists and columns
+
+Under the table of contents, three filter chips switch one list: **Seen** (pages opened in this
+browser), **Edited**, and **Created**. Edited is on until you pick another chip or click it again
+to clear the list. Dates come from the file. Created uses the filesystem birth time when it has one.
+
+Two columns, top-level only:
+
+````markdown
+::: left
+Left column.
+:::
+
+::: right
+Right column.
+:::
+````
+
+They stack on a narrow window. A `:::` line inside a code fence is left as text.

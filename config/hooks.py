@@ -1,6 +1,7 @@
 """Expose non-Markdown files in docs/: a 'Files' index page, plus a readable page per .txt/.tex."""
 import datetime
 import html
+import json
 import shutil
 import math
 import os
@@ -13,7 +14,7 @@ from urllib.parse import quote, unquote
 from mkdocs.structure.files import File
 
 sys.path.insert(0, str(Path(__file__).parent))
-from navgen import build_nav, load_cfg  # noqa: E402
+from navgen import build_nav, load_cfg, title  # noqa: E402
 
 SKIP = ("Zone.Identifier",)
 TEXT_SUFFIXES = {".txt", ".tex"}
@@ -86,6 +87,16 @@ def on_files(files, config):
     (out / "recent.md").write_text("\n".join(recent) + "\n", encoding="utf8")
     files.append(File("recent.md", str(out), config["site_dir"], config["use_directory_urls"]))
 
+    catalog = []
+    for p in mds:
+        rel = p.relative_to(docs).as_posix()
+        if rel in ("files.md", "recent.md") or rel.startswith(("text/", "_raw/")):
+            continue
+        edited, created = _times(p)
+        catalog.append({"title": title(p), "url": _page_url(rel), "edited": edited, "created": created})
+    (out / "pages.json").write_text(json.dumps(catalog), encoding="utf8")
+    files.append(File("pages.json", str(out), config["site_dir"], config["use_directory_urls"]))
+
     global NAMES, BACKLINKS
     NAMES, BACKLINKS = {}, {}
     rels = [p.relative_to(docs).as_posix() for p in mds]
@@ -133,6 +144,102 @@ def _targets(text: str, src: str) -> set:
         if t in NAMES.values():
             found.add(t)
     return found
+
+
+def _times(path: Path) -> tuple[int, int]:
+    """Edited is mtime. Created is birth time when the filesystem has it."""
+    st = path.stat()
+    edited = int(st.st_mtime * 1000)
+    born = getattr(st, "st_birthtime", None)
+    created = int(born * 1000) if born else int(min(st.st_ctime, st.st_mtime) * 1000)
+    return edited, created
+
+
+def _page_url(rel: str) -> str:
+    if rel == "index.md":
+        return "./"
+    if rel.endswith("/index.md"):
+        return rel[: -len("index.md")]
+    return rel[:-3] + "/"
+
+
+FENCE = re.compile(r"^\s*(```|~~~)")
+OPEN_COL = re.compile(r"^::: (left|right)\s*$")
+CLOSE_COL = re.compile(r"^:::\s*$")
+
+
+def _render_columns(blocks: list[tuple[str, str]]) -> str:
+    # A blank line after the opening tag keeps the body from becoming a code block.
+    def col(side: str, body: str) -> str:
+        return f'<div class="ml-col ml-col-{side}" markdown="block">\n\n{body}\n\n</div>'
+
+    parts = []
+    i = 0
+    while i < len(blocks):
+        side, body = blocks[i]
+        nxt = blocks[i + 1] if i + 1 < len(blocks) else None
+        if side == "left" and nxt and nxt[0] == "right":
+            parts.append(
+                '<div class="ml-columns" markdown="block">\n'
+                + col("left", body) + "\n" + col("right", nxt[1]) + "\n</div>"
+            )
+            i += 2
+            continue
+        parts.append(f'<div class="ml-columns ml-columns-single" markdown="block">\n{col(side, body)}\n</div>')
+        i += 1
+    return "\n\n".join(parts)
+
+
+def _take_fence(lines: list[str], i: int) -> tuple[list[str], int]:
+    body = [lines[i]]
+    i += 1
+    while i < len(lines) and not FENCE.match(lines[i]):
+        body.append(lines[i])
+        i += 1
+    if i < len(lines):
+        body.append(lines[i])
+        i += 1
+    return body, i
+
+
+def _columns(markdown: str) -> str:
+    """Pair top-level `::: left` / `::: right` blocks into a two-column row."""
+    lines = markdown.split("\n")
+    out: list[str] = []
+    i = 0
+    fence = False
+    while i < len(lines):
+        if FENCE.match(lines[i]):
+            fence = not fence
+            out.append(lines[i])
+            i += 1
+            continue
+        if fence or not OPEN_COL.match(lines[i]):
+            out.append(lines[i])
+            i += 1
+            continue
+        blocks = []
+        while i < len(lines) and OPEN_COL.match(lines[i]):
+            side = OPEN_COL.match(lines[i]).group(1)
+            i += 1
+            body: list[str] = []
+            while i < len(lines) and not CLOSE_COL.match(lines[i]) and not OPEN_COL.match(lines[i]):
+                if FENCE.match(lines[i]):
+                    chunk, i = _take_fence(lines, i)
+                    body.extend(chunk)
+                    continue
+                body.append(lines[i])
+                i += 1
+            if i < len(lines) and CLOSE_COL.match(lines[i]):
+                i += 1
+            blocks.append((side, "\n".join(body).strip("\n")))
+            nxt = i
+            while nxt < len(lines) and lines[nxt].strip() == "":
+                nxt += 1
+            if nxt < len(lines) and OPEN_COL.match(lines[nxt]):
+                i = nxt
+        out.append(_render_columns(blocks))
+    return "\n".join(out)
 
 
 CALLOUT = re.compile(r"^(?P<ind>\s*)>\s*\[!(?P<type>\w+)\](?P<fold>[+-]?)\s*(?P<title>.*)$")
@@ -183,7 +290,7 @@ def on_page_markdown(markdown, page, config, files):
     src = page.file.src_uri
     if src in ("files.md", "recent.md") or src.startswith(("text/", "_raw/")):
         return markdown
-    markdown = _wikilinks(_callouts(markdown), src)
+    markdown = _wikilinks(_callouts(_columns(markdown)), src)
     linked = sorted(BACKLINKS.get(src, ()))
     if linked:
         items = "\n".join(f"- [{posixpath.splitext(s)[0]}]({quote(posixpath.relpath(s, posixpath.dirname(src) or '.'))})" for s in linked)

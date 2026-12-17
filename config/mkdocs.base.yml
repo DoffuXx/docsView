@@ -98,6 +98,7 @@ markdown_extensions:
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
 extra_javascript:
   - javascripts/sidebar-organizer.js
+  - javascripts/toc-filters.js
   - javascripts/reader-tools.js
   - javascripts/markdown-tools.js
   - https://cdnjs.cloudflare.com/ajax/libs/tablesort/5.3.0/tablesort.min.js

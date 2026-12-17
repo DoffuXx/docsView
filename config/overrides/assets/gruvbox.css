@@ -352,3 +352,77 @@ body.ml-nav-hidden .md-main__inner { max-width: 74rem; }
 @media screen and (max-width: 44.984375em) {
   .md-content .ml-markdown-actions { margin-top: -.3rem; }
 }
+
+/* Filters under the table of contents. One list, switched by the chips. */
+.ml-toc-filters {
+  border-top: .05rem solid var(--md-default-fg-color--lightest);
+  margin: .4rem .8rem 1.2rem;
+  padding-top: .7rem;
+}
+.ml-toc-filters__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+.ml-toc-filter {
+  background: transparent;
+  border: .05rem solid var(--md-default-fg-color--lightest);
+  border-radius: 999px;
+  color: var(--md-default-fg-color--light);
+  cursor: pointer;
+  font: inherit;
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  padding: .2rem .5rem;
+  text-transform: uppercase;
+}
+.ml-toc-filter[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--md-accent-fg-color) 16%, transparent);
+  border-color: transparent;
+  color: var(--md-accent-fg-color);
+}
+.ml-toc-filter:focus-visible {
+  outline: .1rem solid var(--md-accent-fg-color);
+  outline-offset: .1rem;
+}
+.ml-toc-filters__list {
+  list-style: none;
+  margin: .55rem 0 0;
+  padding: 0;
+}
+.ml-toc-filters__list li {
+  display: grid;
+  gap: .05rem;
+  margin: 0 0 .45rem;
+}
+.ml-toc-filters__list a {
+  color: var(--md-default-fg-color);
+  font-size: .68rem;
+  overflow: hidden;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ml-toc-filters__list a[aria-current="page"] { color: var(--md-accent-fg-color); }
+.ml-toc-filters__list a:hover { color: var(--md-accent-fg-color); }
+.ml-toc-filters__meta,
+.ml-toc-filters__empty {
+  color: var(--md-default-fg-color--light);
+  font-size: .58rem;
+}
+
+/* ::: left / ::: right */
+.md-typeset .ml-columns {
+  align-items: start;
+  display: grid;
+  gap: .6rem 1.1rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin: 1em 0;
+}
+.md-typeset .ml-columns-single { grid-template-columns: minmax(0, 1fr); }
+.md-typeset .ml-col > :first-child { margin-top: 0; }
+.md-typeset .ml-col > :last-child { margin-bottom: 0; }
+@media screen and (max-width: 44.984375em) {
+  .md-typeset .ml-columns { grid-template-columns: minmax(0, 1fr); }
+}

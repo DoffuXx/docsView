@@ -14,6 +14,17 @@ A starter page showing what `markdownlive` renders. Delete or edit freely.
 === "Tab two"
     Another tab.
 
+::: left
+Left column. Paragraphs and lists stay on this side.
+
+- one
+- two
+:::
+
+::: right
+Right column. On a narrow window it drops under the left column.
+:::
+
 ```mermaid
 graph LR
   A[Write markdown] --> B[Save] --> C[Page reloads]
